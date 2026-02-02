@@ -233,11 +233,20 @@ class UserTokenMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         mcp_path = mcp_server_instance.settings.streamable_http_path.rstrip("/")
+        sse_path = mcp_server_instance.settings.sse_path.rstrip("/")
+        message_path = f"{sse_path}/messages"
         request_path = request.url.path.rstrip("/")
+
         logger.debug(
-            f"UserTokenMiddleware.dispatch: Comparing request_path='{request_path}' with mcp_path='{mcp_path}'. Request method='{request.method}'"
+            f"UserTokenMiddleware.dispatch: Comparing request_path='{request_path}' with mcp_path='{mcp_path}', sse_path='{sse_path}', message_path='{message_path}'. Request method='{request.method}'"
         )
-        if request_path == mcp_path and request.method == "POST":
+
+        # Check if this is an MCP request (streamable-http POST, SSE GET, or message POST)
+        is_streamable_http_request = request_path == mcp_path and request.method == "POST"
+        is_sse_request = request_path == sse_path and request.method == "GET"
+        is_message_request = request_path.startswith(message_path) and request.method == "POST"
+
+        if is_streamable_http_request or is_sse_request or is_message_request:
             auth_header = request.headers.get("Authorization")
             cloud_id_header = request.headers.get("X-Atlassian-Cloud-Id")
 

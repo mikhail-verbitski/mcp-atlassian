@@ -88,35 +88,39 @@ def _create_user_config_for_fetcher(
 
         # Use provided cloud_id or fall back to global config cloud_id
         effective_cloud_id = cloud_id if cloud_id else global_oauth_cfg.cloud_id
-        if not effective_cloud_id:
-            raise ValueError(
-                "Cloud ID is required for OAuth authentication. "
-                "Provide it via X-Atlassian-Cloud-Id header or configure it globally."
+        if effective_cloud_id:
+            oauth_config_for_user = OAuthConfig(
+                client_id=global_oauth_cfg.client_id if global_oauth_cfg.client_id else "",
+                client_secret=global_oauth_cfg.client_secret
+                if global_oauth_cfg.client_secret
+                else "",
+                redirect_uri=global_oauth_cfg.redirect_uri
+                if global_oauth_cfg.redirect_uri
+                else "",
+                scope=global_oauth_cfg.scope if global_oauth_cfg.scope else "",
+                access_token=user_access_token,
+                refresh_token=None,
+                expires_at=None,
+                cloud_id=effective_cloud_id,
             )
-
-        # For minimal OAuth config (user-provided tokens), use empty strings for client credentials
-        oauth_config_for_user = OAuthConfig(
-            client_id=global_oauth_cfg.client_id if global_oauth_cfg.client_id else "",
-            client_secret=global_oauth_cfg.client_secret
-            if global_oauth_cfg.client_secret
-            else "",
-            redirect_uri=global_oauth_cfg.redirect_uri
-            if global_oauth_cfg.redirect_uri
-            else "",
-            scope=global_oauth_cfg.scope if global_oauth_cfg.scope else "",
-            access_token=user_access_token,
-            refresh_token=None,
-            expires_at=None,
-            cloud_id=effective_cloud_id,
-        )
-        common_args.update(
-            {
-                "username": username_for_config,
-                "api_token": None,
-                "personal_token": None,
-                "oauth_config": oauth_config_for_user,
-            }
-        )
+            common_args.update(
+                {
+                    "username": username_for_config,
+                    "api_token": None,
+                    "personal_token": None,
+                    "oauth_config": oauth_config_for_user,
+                }
+            )
+        else:
+            # For non-cloud OAuth (Server/Data Center), use Bearer token authentication
+            common_args.update(
+                {
+                    "username": None,
+                    "api_token": None,
+                    "personal_token": user_access_token,
+                    "oauth_config": None,
+                }
+            )
     elif auth_type == "pat":
         user_pat = credentials.get("personal_access_token")
         if not user_pat:
