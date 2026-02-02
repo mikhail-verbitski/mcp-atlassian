@@ -104,14 +104,17 @@ def get_available_services() -> dict[str, bool | None]:
             ):
                 jira_is_setup = True
                 logger.info("Using Jira Cloud Basic Authentication (API Token)")
-        else:  # Server/Data Center non-OAuth
-            if os.getenv("JIRA_PERSONAL_TOKEN") or (
-                os.getenv("JIRA_USERNAME") and os.getenv("JIRA_API_TOKEN")
-            ):
-                jira_is_setup = True
-                logger.info(
-                    "Using Jira Server/Data Center authentication (PAT or Basic Auth)"
-                )
+        elif os.getenv("JIRA_PERSONAL_TOKEN") or (os.getenv("JIRA_USERNAME") and os.getenv("JIRA_API_TOKEN")):
+            jira_is_setup = True
+            logger.info(
+                "Using Jira Server/Data Center authentication (PAT or Basic Auth)"
+            )
+        else:
+            # self-hosted jira server with multi-user mode
+            jira_is_setup = True
+            logger.info(
+                "Using Jira self-hosted server with multi-user mode"
+            )
     elif os.getenv("ATLASSIAN_OAUTH_ENABLE", "").lower() in ("true", "1", "yes"):
         jira_is_setup = True
         logger.info(
