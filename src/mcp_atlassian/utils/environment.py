@@ -112,6 +112,11 @@ def get_available_services() -> dict[str, bool | None]:
                 logger.info(
                     "Using Jira Server/Data Center authentication (PAT or Basic Auth)"
                 )
+            else:
+                jira_is_setup = True
+                logger.info(
+                    "Using Jira self-hosted server with multi-user mode"
+                )
     elif os.getenv("ATLASSIAN_OAUTH_ENABLE", "").lower() in ("true", "1", "yes"):
         jira_is_setup = True
         logger.info(

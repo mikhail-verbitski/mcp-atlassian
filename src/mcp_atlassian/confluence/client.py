@@ -34,28 +34,41 @@ class ConfluenceClient:
 
         # Initialize the Confluence client based on auth type
         if self.config.auth_type == "oauth":
-            if not self.config.oauth_config or not self.config.oauth_config.cloud_id:
-                error_msg = "OAuth authentication requires a valid cloud_id"
+            if self.config.oauth_config and self.config.oauth_config.cloud_id:
+                # Cloud OAuth with cloud_id
+                session = Session()
+
+                # Configure the session with OAuth authentication
+                if not configure_oauth_session(session, self.config.oauth_config):
+                    error_msg = "Failed to configure OAuth session"
+                    raise MCPAtlassianAuthenticationError(error_msg)
+
+                # The Confluence API URL with OAuth is different
+                api_url = f"https://api.atlassian.com/ex/confluence/{self.config.oauth_config.cloud_id}"
+
+                # Initialize Confluence with the session
+                self.confluence = Confluence(
+                    url=api_url,
+                    session=session,
+                    cloud=True,  # OAuth is only for Cloud
+                    verify_ssl=self.config.ssl_verify,
+                )
+            elif self.config.personal_token:
+                # Server/Data Center OAuth using Bearer token
+                logger.debug(
+                    f"Initializing Confluence client with Bearer token (OAuth for Server/DC). "
+                    f"URL: {self.config.url}, "
+                    f"Token (masked): {mask_sensitive(str(self.config.personal_token))}"
+                )
+                self.confluence = Confluence(
+                    url=self.config.url,
+                    token=self.config.personal_token,
+                    cloud=False,  # Server/DC
+                    verify_ssl=self.config.ssl_verify,
+                )
+            else:
+                error_msg = "OAuth authentication requires either cloud_id or personal_token"
                 raise ValueError(error_msg)
-
-            # Create a session for OAuth
-            session = Session()
-
-            # Configure the session with OAuth authentication
-            if not configure_oauth_session(session, self.config.oauth_config):
-                error_msg = "Failed to configure OAuth session"
-                raise MCPAtlassianAuthenticationError(error_msg)
-
-            # The Confluence API URL with OAuth is different
-            api_url = f"https://api.atlassian.com/ex/confluence/{self.config.oauth_config.cloud_id}"
-
-            # Initialize Confluence with the session
-            self.confluence = Confluence(
-                url=api_url,
-                session=session,
-                cloud=True,  # OAuth is only for Cloud
-                verify_ssl=self.config.ssl_verify,
-            )
         elif self.config.auth_type == "pat":
             logger.debug(
                 f"Initializing Confluence client with Token (PAT) auth. "

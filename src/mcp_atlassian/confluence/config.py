@@ -57,6 +57,15 @@ class ConfluenceConfig:
             # OAuth with cloud_id uses api.atlassian.com which is always Cloud
             return True
 
+        # Multi-Cloud OAuth mode: URL might be None, but we use api.atlassian.com
+        if (
+            self.auth_type == "oauth"
+            and self.oauth_config
+            and self.oauth_config.cloud_id
+        ):
+            # OAuth with cloud_id uses api.atlassian.com which is always Cloud
+            return True
+
         # For other auth types, check the URL
         return is_atlassian_cloud_url(self.url) if self.url else False
 
